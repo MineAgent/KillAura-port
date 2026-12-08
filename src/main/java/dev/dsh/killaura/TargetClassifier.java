@@ -15,7 +15,6 @@ import net.minecraft.world.entity.monster.Enemy;
  *
  * <p>Only client-available data is used: the entity class, {@link Enemy} / {@link NeutralMob}
  * markers, the current light level (for spiders) and a small set of hardcoded exceptions.
- * IDs that only exist in newer Minecraft versions are inert on 1.21.1.
  * The server's current AI target is not synchronized to the client, so "is hostile right now"
  * cannot be answered exactly; conditional mobs are therefore treated as neutral.
  */
@@ -43,19 +42,6 @@ public final class TargetClassifier {
             "minecraft:pufferfish");
 
     /**
-     * Mobs from newer versions that are hostile without implementing {@link Enemy} (brain-based AI).
-     */
-    private static final Set<String> FORCED_HOSTILE = Set.of(
-            "minecraft:zombie_nautilus",
-            "minecraft:sulfur_cube");
-
-    /**
-     * Decorative living entities that should not be picked up by the normal target switches.
-     */
-    private static final Set<String> FORCED_NEUTRAL = Set.of(
-            "minecraft:mannequin");
-
-    /**
      * Same light check as vanilla's {@code Spider.SpiderTargetGoal}: bright light makes spiders
      * stop actively targeting players, dark light makes them hostile.
      */
@@ -64,9 +50,8 @@ public final class TargetClassifier {
             "minecraft:cave_spider");
 
     /**
-     * Friendly entities whose entity loot table has no pools, i.e. they never drop loot.
-     * Extracted from {@code data/minecraft/loot_table/entities/*.json} in the upstream 26.3
-     * client jar and kept as-is for this port; IDs that do not exist in 1.21.1 are inert.
+     * Friendly entities whose 1.21.1 entity loot table has no pools, i.e. they never drop loot.
+     * Extracted from {@code data/minecraft/loot_table/entities/*.json} in the 1.21.1 client jar.
      * Player-supplied equipment (saddles, horse armor, harnesses, ...) is not considered.
      */
     private static final Set<String> FRIENDLY_NO_DROPS = Set.of(
@@ -77,7 +62,6 @@ public final class TargetClassifier {
             "minecraft:camel",
             "minecraft:fox",
             "minecraft:frog",
-            "minecraft:happy_ghast",
             "minecraft:ocelot",
             "minecraft:sniffer",
             "minecraft:tadpole",
@@ -97,10 +81,7 @@ public final class TargetClassifier {
         if (LIGHT_DEPENDENT.contains(id)) {
             return bright ? Kind.NEUTRAL : Kind.HOSTILE;
         }
-        if (FORCED_HOSTILE.contains(id)) {
-            return Kind.HOSTILE;
-        }
-        if (neutralMob || CONDITIONAL.contains(id) || FORCED_NEUTRAL.contains(id)) {
+        if (neutralMob || CONDITIONAL.contains(id)) {
             return Kind.NEUTRAL;
         }
         if (enemy) {

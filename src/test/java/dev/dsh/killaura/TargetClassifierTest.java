@@ -2,6 +2,7 @@ package dev.dsh.killaura;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class TargetClassifierTest {
@@ -13,6 +14,8 @@ class TargetClassifierTest {
                 TargetClassifier.classify("minecraft:creeper", true, false, true));
         assertEquals(TargetClassifier.Kind.HOSTILE,
                 TargetClassifier.classify("minecraft:piglin_brute", true, false, true));
+        assertEquals(TargetClassifier.Kind.HOSTILE,
+                TargetClassifier.classify("minecraft:ender_dragon", true, false, true));
     }
 
     @Test
@@ -25,12 +28,19 @@ class TargetClassifierTest {
                 TargetClassifier.classify("minecraft:wolf", false, true, true));
         assertEquals(TargetClassifier.Kind.NEUTRAL,
                 TargetClassifier.classify("minecraft:iron_golem", false, true, true));
+
+        // 1.21.1: piglin is Enemy but conditional; the rest are conditional without Enemy.
         assertEquals(TargetClassifier.Kind.NEUTRAL,
                 TargetClassifier.classify("minecraft:piglin", true, false, true));
-        assertEquals(TargetClassifier.Kind.NEUTRAL,
-                TargetClassifier.classify("minecraft:llama", false, false, true));
-        assertEquals(TargetClassifier.Kind.NEUTRAL,
-                TargetClassifier.classify("minecraft:goat", false, false, true));
+        for (String id : List.of(
+                "minecraft:llama",
+                "minecraft:trader_llama",
+                "minecraft:panda",
+                "minecraft:goat",
+                "minecraft:pufferfish")) {
+            assertEquals(TargetClassifier.Kind.NEUTRAL,
+                    TargetClassifier.classify(id, false, false, true), id);
+        }
     }
 
     @Test
@@ -40,16 +50,27 @@ class TargetClassifierTest {
         assertEquals(TargetClassifier.Kind.FRIENDLY_DROPS,
                 TargetClassifier.classify("minecraft:snow_golem", false, false, true));
         assertEquals(TargetClassifier.Kind.FRIENDLY_DROPS,
-                TargetClassifier.classify("minecraft:copper_golem", false, false, true));
+                TargetClassifier.classify("minecraft:parrot", false, false, true));
+    }
 
-        assertEquals(TargetClassifier.Kind.FRIENDLY_NO_DROPS,
-                TargetClassifier.classify("minecraft:villager", false, false, true));
-        assertEquals(TargetClassifier.Kind.FRIENDLY_NO_DROPS,
-                TargetClassifier.classify("minecraft:bat", false, false, true));
-        assertEquals(TargetClassifier.Kind.FRIENDLY_NO_DROPS,
-                TargetClassifier.classify("minecraft:camel", false, false, true));
-        assertEquals(TargetClassifier.Kind.FRIENDLY_NO_DROPS,
-                TargetClassifier.classify("minecraft:happy_ghast", false, false, true));
+    @Test
+    void friendlyNoDropIdsMatch121LootTables() {
+        for (String id : List.of(
+                "minecraft:allay",
+                "minecraft:armadillo",
+                "minecraft:axolotl",
+                "minecraft:bat",
+                "minecraft:camel",
+                "minecraft:fox",
+                "minecraft:frog",
+                "minecraft:ocelot",
+                "minecraft:sniffer",
+                "minecraft:tadpole",
+                "minecraft:villager",
+                "minecraft:wandering_trader")) {
+            assertEquals(TargetClassifier.Kind.FRIENDLY_NO_DROPS,
+                    TargetClassifier.classify(id, false, false, true), id);
+        }
     }
 
     @Test
@@ -62,16 +83,6 @@ class TargetClassifierTest {
                 TargetClassifier.classify("minecraft:cave_spider", true, false, true));
         assertEquals(TargetClassifier.Kind.HOSTILE,
                 TargetClassifier.classify("minecraft:cave_spider", true, false, false));
-    }
-
-    @Test
-    void appliesVersion26Exceptions() {
-        assertEquals(TargetClassifier.Kind.HOSTILE,
-                TargetClassifier.classify("minecraft:zombie_nautilus", false, false, true));
-        assertEquals(TargetClassifier.Kind.HOSTILE,
-                TargetClassifier.classify("minecraft:sulfur_cube", false, false, true));
-        assertEquals(TargetClassifier.Kind.NEUTRAL,
-                TargetClassifier.classify("minecraft:mannequin", false, false, true));
     }
 
     @Test

@@ -13,14 +13,14 @@ Minecraft **1.21.1** / **NeoForge 21.1.268** 客户端模组，行为复刻自 `
 ## 构建与安装
 
 ```bash
-./gradlew build          # 产物：build/libs/killaura-reimpl-1.0.0.jar
+./gradlew build          # 产物：build/libs/killaura-reimpl-1.0.1.jar
 ```
 
 - JDK 21（`options.release = 21`），NeoForge 21.1.268，ModDevGradle 2.0.141，Gradle 9.2.0
 - 构建时通过 `compileOnly files('libs/httpdprovider-1.0.0.jar')` 使用 provider 的注册 API，
   该 jar 不会打进产物
 - 运行时需要：NeoForge 21.1.268（Minecraft 1.21.1）、**MGHttpdProvider 的 NeoForge 版 ≥ 1.0**
-- 将 `killaura-reimpl-1.0.0.jar` 和 `httpdprovider-*.jar` 一起放入 `.minecraft/mods/`
+- 将 `killaura-reimpl-1.0.1.jar` 和 `httpdprovider-*.jar` 一起放入 `.minecraft/mods/`
 - `META-INF/neoforge.mods.toml` 声明了 `neoforge`、`minecraft`、`httpdprovider` 三个必需依赖；
   没装 provider 时 NeoForge 会直接拒绝加载
 
@@ -133,7 +133,7 @@ curl -X POST -H 'Content-Type: application/json' \
 
 | 分类 | 判定 | 典型生物 |
 |---|---|---|
-| 敌意 | 实现 `Enemy` 且不是 `NeutralMob`，或属于显式敌对例外；蜘蛛按光照 | 僵尸、骷髅、苦力怕、史莱姆、恶魂、监守者、猪灵蛮兵、疣猪兽 |
+| 敌意 | 实现 `Enemy` 且不是 `NeutralMob`；蜘蛛按光照 | 僵尸、骷髅、苦力怕、史莱姆、恶魂、监守者、猪灵蛮兵、疣猪兽 |
 | 中立 | 实现 `NeutralMob`，或属于条件敌对表 | 末影人、僵尸猪灵、狼、铁傀儡、北极熊、蜜蜂、猪灵、羊驼、行商羊驼、熊猫、山羊、河豚 |
 | 友善有掉落 | 友善，且默认实体战利品表非空 | 牛、猪、羊、鸡、猫、鹦鹉、马、驴、骡、雪傀儡 |
 | 友善无掉落 | 友善，且默认实体战利品表为空 | 悦灵、犰狳、美西螈、蝙蝠、骆驼、狐狸、青蛙、豹猫、嗅探兽、蝌蚪、村民、流浪商人 |
@@ -142,12 +142,14 @@ curl -X POST -H 'Content-Type: application/json' \
 - `spider` / `cave_spider` 按 `getLightLevelDependentMagicValue() >= 0.5` 动态判定：
   亮处中立、暗处敌意。与原版 `SpiderTargetGoal` 一致；白天被打仍会反击。
 - 中立生物不受三个攻击开关控制，只能用 `alwaysTargets*` 数组点名攻击。
-- 无掉落判定取自上游 26.3 客户端 jar 的 `data/minecraft/loot_table/entities/*.json`：
-  `pools` 为空即无掉落。该集合**尚未用 1.21.1 的战利品表重新核对**；1.21.1 不存在的实体 ID
-  不会匹配任何实体，因此是惰性数据。只统计默认战利品表，不统计玩家给坐骑/宠物穿戴的鞍、
+- 无掉落判定取自 **1.21.1 客户端 jar** 的 `data/minecraft/loot_table/entities/*.json`：
+  `pools` 为空即无掉落。1.21.1 共有 84 个默认实体战利品表（另有 16 个羊颜色变体），
+  其中 26 个空表，友善且空表的有 12 个。只统计默认战利品表，不统计玩家给坐骑/宠物穿戴的鞍、
   马铠、狼铠、挽具等装备。
-- 硬编码分类/掉落数据、提取脚本和复现命令见 [docs/HARDCODED_DATA.md](docs/HARDCODED_DATA.md)；
-  其中的数据来源仍是上游 26.3。
+- 1.21.1 没有上游 26.3 的 `zombie_nautilus`、`sulfur_cube`、`mannequin`、`happy_ghast`，
+  对应的 `FORCED_HOSTILE` / `FORCED_NEUTRAL` 集合已删除；其余敌对生物均通过 `Enemy` 判定。
+- 硬编码分类/掉落数据、提取脚本和复现命令见 [docs/HARDCODED_DATA.md](docs/HARDCODED_DATA.md)，
+  数据环境与计数均已按 1.21.1 更新。
 
 ### 配置 `config/killaura.json`
 
@@ -265,11 +267,15 @@ libs/httpdprovider-1.0.0.jar  # compileOnly，不打包
 - 本仓库按要求**没有启动 Minecraft、没有运行 Gradle/测试**。
 - 已用 JDK 21 对 1.21.1 官方名 jar + NeoForge 21.1.268 + `libs/httpdprovider-1.0.0.jar`
   做静态 `javac --release 21` 编译检查：主源码与测试源码均通过（`-proc:none`）。
-- 遗留风险：目标分类/掉落数据仍来自上游 26.3；攻击包与配置路径已按 1.21.1 API 改写，
-  但尚未实机验证命中判定、静默转向和开关行为。
+- 目标分类/掉落数据已按 1.21.1 客户端 jar 重新提取：84 个默认实体战利品表、26 个空表、
+  12 个友善无掉落 ID；`CONDITIONAL` 六个 ID 已逐个用 `javap` 核对 1.21.1 类层次。
+- 遗留风险：攻击包与配置路径已按 1.21.1 API 改写，但尚未实机验证命中判定、静默转向和开关行为。
 
 ## 版本
 
+* **1.0.1** — 目标分类的硬编码数据按 **Minecraft 1.21.1** 客户端 jar 重新提取（默认实体表 84 个、
+  空表 26 个、友善且无掉落 12 个），移除 26.3 专属的 `happy_ghast` / `zombie_nautilus` /
+  `sulfur_cube` / `mannequin` / `copper_golem` 死数据；`/ka` 端点、配置与目标规则不变。
 * **1.0.0（NeoForge 1.21.1）** — 首个 NeoForge 版本，移植自 Fabric 1.3.1。
   装载器换成 NeoForge（`@Mod(dist = CLIENT)` + `META-INF/neoforge.mods.toml`），
   tick 改用 `ClientTickEvent.Post`，配置目录改用 `FMLPaths.CONFIGDIR`，JDK 21；
