@@ -4,24 +4,31 @@
 package dev.dsh.killaura;
 
 import com.example.httpd.HttpdProvider;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Fabric client entrypoint: starts the tick hook and mounts {@code /ka} on MGHttpdProvider's
+ * NeoForge client entrypoint: starts the tick hook and mounts {@code /ka} on MGHttpdProvider's
  * shared server (127.0.0.1:3420). There is no key binding; the mod is controlled over HTTP.
+ *
+ * <p>The tick listener runs on the client thread, so the engine needs no additional locking.</p>
  */
-public final class AuraClient implements ClientModInitializer {
+@Mod(value = AuraClient.MOD_ID, dist = Dist.CLIENT)
+public final class AuraClient {
+    public static final String MOD_ID = "killaura_reimpl";
+
     private static final Logger LOG = LoggerFactory.getLogger("Kill Aura");
 
-    @Override
-    public void onInitializeClient() {
-        AuraEngine engine = new AuraEngine(FabricLoader.getInstance().getConfigDir().resolve("killaura.json"));
+    public AuraClient() {
+        AuraEngine engine = new AuraEngine(FMLPaths.CONFIGDIR.get().resolve("killaura.json"));
 
-        ClientTickEvents.END_CLIENT_TICK.register(engine::onTick);
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> engine.onTick(Minecraft.getInstance()));
         HttpdProvider.register(AuraEndpoint.PREFIX, AuraEndpoint.NAME, AuraEndpoint.ENDPOINTS, new AuraEndpoint(engine));
 
         LOG.info("Kill Aura (reimpl) loaded - control via http://{}:{}{}",

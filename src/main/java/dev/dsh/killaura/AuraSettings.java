@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeSet;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -262,7 +262,7 @@ public final class AuraSettings {
             value = "minecraft:" + value;
         }
 
-        Identifier identifier = Identifier.tryParse(value);
+        ResourceLocation identifier = ResourceLocation.tryParse(value);
         return identifier == null ? null : identifier.toString();
     }
 

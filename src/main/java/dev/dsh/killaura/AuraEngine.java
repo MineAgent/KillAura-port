@@ -19,7 +19,7 @@ import org.slf4j.LoggerFactory;
 
 /** Per-tick state machine: target acquisition, aiming and attacking. */
 public final class AuraEngine {
-    public static final String MOD_ID = "killaura-reimpl";
+    public static final String MOD_ID = "killaura_reimpl";
     private static final Logger LOG = LoggerFactory.getLogger("Kill Aura");
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
 
@@ -53,7 +53,7 @@ public final class AuraEngine {
         if (!player.isAlive() || player.isSpectator()) {
             return;
         }
-        if (settings.pauseInScreens && mc.gui.screen() != null) {
+        if (settings.pauseInScreens && mc.screen != null) {
             return;
         }
         if (settings.pauseWhileUsingItem && player.isUsingItem()) {
@@ -84,8 +84,9 @@ public final class AuraEngine {
         }
 
         mc.gameMode.attack(player, target);
-        // Since 26.3 MultiPlayerGameMode#attack no longer swings; do what Minecraft#startAttack does.
-        player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), false);
+        // 1.21.1 MultiPlayerGameMode#attack only sends the interact packet; Minecraft#startAttack
+        // swings the main hand afterwards, so mirror that here.
+        player.swing(InteractionHand.MAIN_HAND);
 
         lastTargetName = target.getName().getString();
         lastAttackAt = System.currentTimeMillis();
@@ -199,7 +200,7 @@ public final class AuraEngine {
 
         try {
             player.connection.send(new ServerboundMovePlayerPacket.Rot(
-                    rotation[0], rotation[1], player.onGround(), player.horizontalCollision));
+                    rotation[0], rotation[1], player.onGround()));
 
             if (!firstRotationLogged) {
                 firstRotationLogged = true;

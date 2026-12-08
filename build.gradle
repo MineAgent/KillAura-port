@@ -1,5 +1,6 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'java'
+	id 'net.neoforged.moddev' version "${moddev_version}"
 }
 
 version = project.version
@@ -13,47 +14,68 @@ repositories {
 	mavenCentral()
 }
 
+java {
+	// NeoForge 21.1 (Minecraft 1.21.1) runs on Java 21.
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+	withSourcesJar()
+}
+
+neoForge {
+	version = project.neoforge_version
+
+	runs {
+		client {
+			client()
+		}
+	}
+
+	mods {
+		"${project.mod_id}" {
+			sourceSet sourceSets.main
+		}
+	}
+}
+
 dependencies {
-	// Minecraft 26.1+ ships unobfuscated (official names), so Loom needs no `mappings` dependency.
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-
-	// Only the Fabric API module this mod actually uses is pulled in, instead of the whole
-	// aggregate `fabric-api` artifact.
-	implementation "net.fabricmc.fabric-api:fabric-lifecycle-events-v1:${project.fabric_lifecycle_version}"
-
 	// MGHttpdProvider's registration API (PathHandler + HttpdProvider.register). compileOnly: the
-	// jar must not be bundled, Fabric Loader loads the real one from .minecraft/mods/.
-	compileOnly files('libs/httpdprovider-1.1.1.jar')
+	// jar must not be bundled, NeoForge loads the real one from mods/.
+	compileOnly files('libs/httpdprovider-1.0.0.jar')
 
+	// Unit tests are kept from the Fabric version; they do not touch Minecraft classes.
 	testImplementation platform("org.junit:junit-bom:5.11.4")
 	testImplementation "org.junit.jupiter:junit-jupiter"
 	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }
 
 processResources {
-	def modVersion = project.version
-	inputs.property "version", modVersion
-
-	filesMatching("fabric.mod.json") {
-		expand "version": modVersion
+	def props = [
+			mod_id                       : project.mod_id,
+			version                      : project.version,
+			minecraft_version            : project.minecraft_version,
+			minecraft_version_range      : project.minecraft_version_range,
+			neoforge_version             : project.neoforge_version,
+			neoforge_loader_version_range: project.neoforge_loader_version_range,
+	]
+	inputs.properties props
+	filesMatching('META-INF/neoforge.mods.toml') {
+		expand props
 	}
 }
+
+// The upstream unit tests exercise the engine directly, so they need the same
+// Minecraft/NeoForge compile classpath as the main sources.
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
 
 tasks.named('test') {
 	useJUnitPlatform()
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
-	it.options.encoding = "UTF-8"
-}
-
-java {
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
-	withSourcesJar()
+	options.release = 21
+	options.encoding = 'UTF-8'
 }
 
 tasks.named('jar') {
@@ -63,14 +85,8 @@ tasks.named('jar') {
 
 	manifest {
 		attributes(
-				'Implementation-Title': 'Kill Aura Reimpl',
+				'Implementation-Title': 'Kill Aura Reimplementation',
 				'Implementation-Version': project.version
 		)
 	}
-}
-
-// Minecraft 26.1+ is unobfuscated, so the plain jar is the loadable one. If a Loom version does
-// provide a remapJar, name it consistently.
-tasks.matching { it.name == 'remapJar' }.configureEach {
-	archiveFileName = "killaura-reimpl-${project.version}.jar"
 }

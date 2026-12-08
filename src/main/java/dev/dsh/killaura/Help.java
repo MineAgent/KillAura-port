@@ -10,8 +10,8 @@ public final class Help {
 
     public static String text() {
         return """
-                Kill Aura (reimpl) — 远程控制 (Fabric, Minecraft 26.3)
-                ========================================================
+                Kill Aura (reimpl) — 远程控制 (NeoForge, Minecraft 1.21.1)
+                ==========================================================
                 挂载地址: http://127.0.0.1:3420/ka
                 必需模组: MGHttpdProvider
                 本模组没有游戏内按键, 开关和配置全部走 HTTP。

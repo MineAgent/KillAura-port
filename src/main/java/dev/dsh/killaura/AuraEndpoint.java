@@ -21,9 +21,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 import net.minecraft.client.Minecraft;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Kill Aura's endpoints, mounted under the shared server's {@code /ka} prefix.
@@ -54,7 +54,7 @@ public final class AuraEndpoint implements PathHandler {
             new HttpdProvider.Endpoint("POST", "/ka/reload", "重新读取 config/killaura.json"),
             new HttpdProvider.Endpoint("POST", "/ka/config", "更新配置 (JSON, 部分字段)"));
 
-    private static final Logger LOG = Logger.getLogger("killaura");
+    private static final Logger LOG = LoggerFactory.getLogger("Kill Aura");
     private static final String TEXT = "text/plain; charset=utf-8";
     private static final String JSON = "application/json; charset=utf-8";
     private static final int MAX_BODY_BYTES = 16 * 1024;
@@ -91,7 +91,7 @@ public final class AuraEndpoint implements PathHandler {
         } catch (ApiException e) {
             respond(exchange, e.status, TEXT, e.getMessage() + "\n");
         } catch (Exception e) {
-            LOG.log(Level.WARNING, "request failed", e);
+            LOG.warn("request failed", e);
             respond(exchange, 500, TEXT, "internal error: " + e + "\n");
         }
         // the provider closes the exchange

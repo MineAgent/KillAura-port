@@ -1,0 +1,33 @@
+modLoader = "javafml"
+loaderVersion = "${neoforge_loader_version_range}"
+license = "LGPL-3.0-only"
+
+[[mods]]
+modId = "${mod_id}"
+version = "${version}"
+displayName = "Kill Aura (Reimplementation)"
+authors = "MineAgent"
+description = '''Client-side kill aura: automatically attacks selected living entities in reach. Target rules (hostile, neutral, friendly with/without drops, deny/always lists) live in config/killaura.json and are controlled over HTTP at 127.0.0.1:3420/ka by MGHttpdProvider.'''
+displayURL = "https://github.com/MineAgent/KillAura"
+issueTrackerURL = "https://github.com/MineAgent/KillAura/issues"
+
+[[dependencies.${mod_id}]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neoforge_version},)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.${mod_id}]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft_version_range}"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.${mod_id}]]
+modId = "httpdprovider"
+type = "required"
+versionRange = "[1.0,)"
+ordering = "NONE"
+side = "CLIENT"
